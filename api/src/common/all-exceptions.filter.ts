@@ -45,7 +45,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
           const target = JSON.stringify(exception.meta?.target ?? '');
           return {
             status: 409,
-            message: target.includes('upc_code') ? 'El UPC ya existe en el catálogo' : 'Ya existe un registro con ese valor único',
+            message: /upc_?code/i.test(target) ? 'El UPC ya existe en el catálogo' : 'Ya existe un registro con ese valor único',
           };
         }
         case 'P2025':
