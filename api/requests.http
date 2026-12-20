@@ -1,0 +1,125 @@
+# Pruebas manuales de la API (extensión "REST Client" de VS Code, o copia los comandos a curl).
+# Requisitos: API en http://localhost:3000, base de datos cargada (npm run load).
+
+@api = http://localhost:3000
+
+### Login (POST con JSON; las credenciales nunca van en la URL)
+# @name login
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "admin@prueba.local", "password": "Admin123!" }
+
+###
+@token = {{login.response.body.accessToken}}
+
+### Credenciales inválidas -> 401 con mensaje único (no revela si el usuario existe)
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "admin@prueba.local", "password": "incorrecta" }
+
+### Sesión actual
+GET {{api}}/auth/me
+Authorization: Bearer {{token}}
+
+### Sin token -> 401
+GET {{api}}/products
+
+### Listado completo (admin o manager)
+GET {{api}}/products
+Authorization: Bearer {{token}}
+
+### Búsqueda y paginación opcionales (el total viaja en X-Total-Count)
+GET {{api}}/products?search=leche&page=1&pageSize=10
+Authorization: Bearer {{token}}
+
+### Detalle
+GET {{api}}/products/1
+Authorization: Bearer {{token}}
+
+### Id inexistente -> 404
+GET {{api}}/products/999999
+Authorization: Bearer {{token}}
+
+### Categorías y subcategorías (solo lectura)
+GET {{api}}/categories
+Authorization: Bearer {{token}}
+
+###
+GET {{api}}/categories/LAC/subcategories
+Authorization: Bearer {{token}}
+
+### Crear (solo admin). La API fija fechas y usuario de auditoría.
+POST {{api}}/products
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "upcCode": "123456789012", "upcDescription": "Producto de prueba", "categoryCode": "LAC", "subCategoryCode": "LAC-LEC" }
+
+### UPC duplicado -> 409
+POST {{api}}/products
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "upcCode": "123456789012", "upcDescription": "Otro", "categoryCode": "LAC", "subCategoryCode": "LAC-LEC" }
+
+### Campos obligatorios faltantes -> 400 con el detalle por campo
+POST {{api}}/products
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "upcDescription": "Sin UPC ni categoría" }
+
+### Subcategoría que no pertenece a la categoría -> 400
+POST {{api}}/products
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "upcCode": "210987654321", "categoryCode": "BEB", "subCategoryCode": "LAC-LEC" }
+
+### Campo no permitido (token en el body, fechas del cliente) -> 400
+POST {{api}}/products
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "upcCode": "210987654321", "categoryCode": "LAC", "subCategoryCode": "LAC-LEC", "token": "x", "dateAdded": "2020-01-01T00:00:00Z" }
+
+### Editar (solo admin)
+PATCH {{api}}/products/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "upcCode": "778100434956", "upcDescription": "Leche Entera 1L (editada)", "categoryCode": "LAC", "subCategoryCode": "LAC-LEC" }
+
+### Eliminar (solo admin): DELETE, no GET. Responde 204.
+DELETE {{api}}/products/1
+Authorization: Bearer {{token}}
+
+### ---- Rol manager: solo consulta ----
+# @name loginManager
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "manager@prueba.local", "password": "Manager123!" }
+
+###
+@managerToken = {{loginManager.response.body.accessToken}}
+
+### El manager puede consultar -> 200
+GET {{api}}/products
+Authorization: Bearer {{managerToken}}
+
+### El manager no puede crear -> 403
+POST {{api}}/products
+Authorization: Bearer {{managerToken}}
+Content-Type: application/json
+
+{ "upcCode": "555555555555", "categoryCode": "LAC", "subCategoryCode": "LAC-LEC" }
+
+### El manager no puede eliminar -> 403
+DELETE {{api}}/products/2
+Authorization: Bearer {{managerToken}}
+
+### ---- Estado del sistema (HU-E2) ----
+GET {{api}}/health

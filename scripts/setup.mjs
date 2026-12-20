@@ -13,14 +13,17 @@ if (existsSync(target) && !process.argv.includes('--force')) {
   process.exit(0);
 }
 
+// Si el puerto 5432 está ocupado: POSTGRES_PORT=5433 npm run setup
+const dbPort = process.env.POSTGRES_PORT ?? '5432';
+
 const env = `# Generado por scripts/setup.mjs. No se versiona.
 POSTGRES_DB=productos_upc
 POSTGRES_USER=prueba
 POSTGRES_PASSWORD=prueba123
-POSTGRES_PORT=5432
+POSTGRES_PORT=${dbPort}
 
 # API (NestJS). El secreto del JWT vive SOLO aquí; el Front nunca lo conoce.
-DATABASE_URL=postgresql://prueba:prueba123@localhost:5432/productos_upc
+DATABASE_URL=postgresql://prueba:prueba123@localhost:${dbPort}/productos_upc
 JWT_SECRET=${randomBytes(48).toString('base64url')}
 API_PORT=3000
 CORS_ORIGINS=http://localhost:3001
