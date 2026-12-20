@@ -22,6 +22,38 @@ services:
       timeout: 3s
       retries: 10
 
+  # API NestJS (extra HU-E2: /health se usa como healthcheck). El Front NO se contenedoriza (el PDF no lo exige).
+  # Requiere JWT_SECRET (>= 32 caracteres) en el entorno o en el .env de la raiz. Ver docs/contenedores.md
+  api:
+    build:
+      context: ./api
+    image: prueba-upc-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      API_PORT: "3000"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-prueba}:${POSTGRES_PASSWORD:-prueba123}@db:5432/${POSTGRES_DB:-productos_upc}
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET (minimo 32 caracteres) en el entorno o en .env}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3001}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      TRUST_PROXY: ${TRUST_PROXY:-loopback}
+      CSV_PATH: /data/productos.csv
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+      SEED_MANAGER_PASSWORD: ${SEED_MANAGER_PASSWORD:-}
+    ports:
+      - "127.0.0.1:${API_PORT:-3000}:3000"
+    volumes:
+      - ./data:/data:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+
   # Opcional: cliente web para inspeccionar la base de datos.
   # Se levanta con: docker compose --profile tools up -d
   adminer:
