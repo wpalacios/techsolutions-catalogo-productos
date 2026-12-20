@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  admin
+  manager
+}
+
+model Category {
+  id            Int           @id @default(autoincrement())
+  code          String        @unique
+  name          String?
+  subCategories SubCategory[]
+
+  @@map("categories")
+}
+
+model SubCategory {
+  id         Int       @id @default(autoincrement())
+  code       String
+  categoryId Int       @map("category_id")
+  category   Category  @relation(fields: [categoryId], references: [id])
+  products   Product[]
+
+  @@unique([categoryId, code])
+  @@map("sub_categories")
+}
+
+model Product {
+  id             Int         @id @default(autoincrement())
+  // El UPC es un identificador, no una cantidad: se guarda como texto de 12 dígitos
+  // (un número perdería los ceros iniciales). El CHECK vive en una migración SQL.
+  upcCode        String      @unique @map("upc_code") @db.Char(12)
+  upcDescription String?     @map("upc_description")
+  subCategoryId  Int         @map("sub_category_id")
+  subCategory    SubCategory @relation(fields: [subCategoryId], references: [id])
+  dateAdded      DateTime    @map("date_added") @db.Timestamptz(3)
+  updatedDate    DateTime    @map("updated_date") @db.Timestamptz(3)
+  addedBy        String      @map("added_by")
+  modifiedBy     String      @map("modified_by")
+  // Id de la fila en el CSV de origen (informativo: el CSV trae Ids repetidos).
+  sourceId       Int?        @map("source_id")
+
+  @@index([subCategoryId])
+  @@map("products")
+}
+
+model User {
+  id            Int            @id @default(autoincrement())
+  email         String         @unique
+  passwordHash  String         @map("password_hash")
+  role          Role
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  refreshTokens RefreshToken[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        Int       @id @default(autoincrement())
+  userId    Int       @map("user_id")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model ImportRun {
+  id         Int            @id @default(autoincrement())
+  startedAt  DateTime       @default(now()) @map("started_at") @db.Timestamptz(3)
+  finishedAt DateTime?      @map("finished_at") @db.Timestamptz(3)
+  totals     Json?
+  rejects    ImportReject[]
+
+  @@map("import_runs")
+}
+
+model ImportReject {
+  id         Int       @id @default(autoincrement())
+  runId      Int       @map("run_id")
+  run        ImportRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  sourceLine Int       @map("source_line")
+  rawRow     String    @map("raw_row")
+  reasons    String[]
+
+  @@index([runId])
+  @@map("import_rejects")
+}
