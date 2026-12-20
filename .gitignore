@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.next/
+coverage/
+*.log
+.DS_Store
+
+# Entorno local: se genera con `npm run setup`; nunca se versiona
+.env
+.env.local
+api/.env
+web/.env.local
