@@ -161,6 +161,13 @@ export function validateRow(record: CsvRecord): RowResult {
   const subCategoryCode = sub.toUpperCase();
   if (!categoryCode) reasons.push('CategoryCode vacío');
   if (!subCategoryCode) reasons.push('SubCategoryCode vacío');
+  // Mismo formato que valida la API (ProductDto): si no, el producto cargado no se podría editar luego desde el formulario.
+  if (categoryCode && !/^[A-Z0-9][A-Z0-9-]{0,19}$/.test(categoryCode)) {
+    reasons.push(`CategoryCode inválido ("${categoryCode}"): solo letras, números y guiones (máximo 20 caracteres)`);
+  }
+  if (subCategoryCode && !/^[A-Z0-9][A-Z0-9-]{0,39}$/.test(subCategoryCode)) {
+    reasons.push(`SubCategoryCode inválido ("${subCategoryCode}"): solo letras, números y guiones (máximo 40 caracteres)`);
+  }
   if (categoryCode && subCategoryCode && !subCategoryCode.startsWith(`${categoryCode}-`)) {
     reasons.push(`SubCategoryCode "${subCategoryCode}" no pertenece a la categoría "${categoryCode}"`);
   }

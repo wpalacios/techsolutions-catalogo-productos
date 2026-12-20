@@ -77,7 +77,9 @@ async function toError(res: Response): Promise<ApiError> {
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   let res = await send(path, init);
   // El access token dura 15 min: ante un 401 se renueva la sesión de forma transparente y se reintenta una vez.
-  if (res.status === 401 && !path.startsWith('/auth/') && (await refreshSession())) {
+  // /auth/me también renueva: al recargar con el access token vencido y el refresh vigente, la sesión continúa.
+  const isCredentialCall = path === '/auth/login' || path === '/auth/refresh' || path === '/auth/logout';
+  if (res.status === 401 && !isCredentialCall && (await refreshSession())) {
     res = await send(path, init);
   }
   if (!res.ok) throw await toError(res);

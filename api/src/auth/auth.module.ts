@@ -5,6 +5,7 @@ import { UsersModule } from '../users/users.module';
 import { ACCESS_TTL_SECONDS } from './auth.constants';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { LoginIpLimiter } from './login-ip-limiter';
 
 @Module({
   imports: [
@@ -20,6 +21,6 @@ import { AuthService } from './auth.service';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService],
+  providers: [AuthService, LoginIpLimiter],
 })
 export class AuthModule {}

@@ -22,12 +22,12 @@ export class UsersService {
 
   /**
    * Crea los usuarios iniciales si no existen (idempotente: no pisa contraseñas ya cambiadas).
-   * Las contraseñas vienen del entorno; el valor por defecto es solo para desarrollo local.
+   * Las contraseñas vienen siempre del entorno (SEED_ADMIN_PASSWORD, SEED_MANAGER_PASSWORD).
    */
   async ensureSeedUsers(): Promise<{ created: string[]; existing: string[] }> {
     const seeds = [
-      { email: SEED_ADMIN_EMAIL, role: Role.admin, password: this.seedPassword('SEED_ADMIN_PASSWORD', 'Admin123!') },
-      { email: SEED_MANAGER_EMAIL, role: Role.manager, password: this.seedPassword('SEED_MANAGER_PASSWORD', 'Manager123!') },
+      { email: SEED_ADMIN_EMAIL, role: Role.admin, password: this.seedPassword('SEED_ADMIN_PASSWORD') },
+      { email: SEED_MANAGER_EMAIL, role: Role.manager, password: this.seedPassword('SEED_MANAGER_PASSWORD') },
     ];
     const created: string[] = [];
     const existing: string[] = [];
@@ -59,12 +59,10 @@ export class UsersService {
     return temporary;
   }
 
-  private seedPassword(variable: string, devDefault: string): string {
+  /** Siempre se exige por entorno: nunca se crea una cuenta con una contraseña "por defecto" conocida públicamente. */
+  private seedPassword(variable: string): string {
     const value = this.config.get<string>(variable);
-    if (value) return value;
-    if (this.config.get<string>('NODE_ENV') === 'production') {
-      throw new Error(`${variable} es obligatoria en producción`);
-    }
-    return devDefault;
+    if (!value) throw new Error(`${variable} es obligatoria (ejecuta \`npm run setup\` para generar el .env)`);
+    return value;
   }
 }

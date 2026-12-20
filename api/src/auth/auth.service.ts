@@ -13,6 +13,8 @@ export interface IssuedTokens {
   user: { email: string; role: User['role'] };
 }
 
+const REUSE_GRACE_MS = 10_000;
+
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
 @Injectable()
@@ -46,12 +48,17 @@ export class AuthService implements OnModuleInit {
     if (!stored) throw new UnauthorizedException('Sesión no válida');
 
     if (stored.revokedAt) {
-      await this.prisma.refreshToken.updateMany({ where: { userId: stored.userId, revokedAt: null }, data: { revokedAt: new Date() } });
+      // Margen de gracia: dos pestañas pueden renovar a la vez con la misma cookie; eso no es un robo.
+      if (Date.now() - stored.revokedAt.getTime() > REUSE_GRACE_MS) {
+        await this.prisma.refreshToken.updateMany({ where: { userId: stored.userId, revokedAt: null }, data: { revokedAt: new Date() } });
+      }
       throw new UnauthorizedException('Sesión no válida');
     }
     if (stored.expiresAt <= new Date()) throw new UnauthorizedException('La sesión expiró');
 
-    await this.prisma.refreshToken.update({ where: { id: stored.id }, data: { revokedAt: new Date() } });
+    // Revocación atómica: solo una petición concurrente puede "consumir" el token.
+    const { count } = await this.prisma.refreshToken.updateMany({ where: { id: stored.id, revokedAt: null }, data: { revokedAt: new Date() } });
+    if (count !== 1) throw new UnauthorizedException('Sesión no válida');
     return this.issueTokens(stored.user);
   }
 

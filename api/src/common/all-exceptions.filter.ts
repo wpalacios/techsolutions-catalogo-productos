@@ -39,6 +39,16 @@ export class AllExceptionsFilter implements ExceptionFilter {
       return { status: exception.getStatus(), message };
     }
 
+    // Errores del parser de peticiones (JSON malformado, cuerpo demasiado grande): son del cliente, no del servidor.
+    const clientStatus = (exception as { status?: unknown; statusCode?: unknown } | null)?.status ?? (exception as { statusCode?: unknown } | null)?.statusCode;
+    if (typeof clientStatus === 'number' && clientStatus >= 400 && clientStatus < 500) {
+      const type = (exception as { type?: string }).type;
+      return {
+        status: clientStatus,
+        message: type === 'entity.too.large' ? 'El cuerpo de la petición es demasiado grande' : 'La petición no es válida (revisa el formato del cuerpo)',
+      };
+    }
+
     if (exception instanceof Prisma.PrismaClientKnownRequestError) {
       switch (exception.code) {
         case 'P2002': {

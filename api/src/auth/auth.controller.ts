@@ -6,6 +6,7 @@ import { AppRequest, AuthUser } from '../common/auth-user';
 import { CurrentUser, Public, SkipCsrf } from '../common/decorators';
 import { ACCESS_COOKIE, ACCESS_TTL_SECONDS, REFRESH_COOKIE, REFRESH_TTL_SECONDS } from './auth.constants';
 import { AuthService, IssuedTokens } from './auth.service';
+import { LoginIpLimiter } from './login-ip-limiter';
 import { LoginDto } from './dto/login.dto';
 
 @Controller('auth')
@@ -13,6 +14,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly config: ConfigService,
+    private readonly ipLimiter: LoginIpLimiter,
   ) {}
 
   /** Credenciales en el body (nunca en la URL). Limitado por IP + correo para frenar fuerza bruta. */
@@ -21,7 +23,8 @@ export class AuthController {
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @HttpCode(200)
   @Post('login')
-  async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
+  async login(@Body() dto: LoginDto, @Req() req: AppRequest, @Res({ passthrough: true }) res: Response) {
+    this.ipLimiter.hit(req.ip ?? 'desconocida');
     const tokens = await this.auth.login(dto.email, dto.password);
     this.setSessionCookies(res, tokens);
     // accessToken también va en el body para clientes de API (Authorization: Bearer); el Front usa las cookies.
@@ -60,7 +63,8 @@ export class AuthController {
   private cookieOptions() {
     return {
       httpOnly: true,
-      secure: this.config.get<string>('COOKIE_SECURE') === 'true',
+      // Por defecto, Secure en producción (HTTPS); COOKIE_SECURE=true/false lo fuerza explícitamente.
+      secure: (this.config.get<string>('COOKIE_SECURE') ?? String(this.config.get<string>('NODE_ENV') === 'production')) === 'true',
       sameSite: 'strict' as const,
       path: '/',
     };

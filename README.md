@@ -81,8 +81,9 @@ npm --prefix api run user:reset-password -- usuario@dominio.com
 | `DATABASE_URL` | Conexión de la API a PostgreSQL |
 | `JWT_SECRET` | Secreto de firma (HS256). **Solo lo conoce la API**; la API no arranca si falta o tiene menos de 32 caracteres |
 | `CORS_ORIGINS` | Orígenes permitidos (lista separada por comas) |
-| `COOKIE_SECURE` | `true` detrás de HTTPS |
-| `SEED_ADMIN_PASSWORD`, `SEED_MANAGER_PASSWORD` | Contraseñas de los usuarios iniciales (cámbialas fuera de desarrollo) |
+| `COOKIE_SECURE` | Cookies `Secure`. Por defecto es `true` si `NODE_ENV=production` y `false` en desarrollo |
+| `TRUST_PROXY` | Proxy en el que confía la API para obtener la IP real del cliente (por defecto `loopback`, el proxy `/api` de Next en la misma máquina). Ajústalo según tu despliegue |
+| `SEED_ADMIN_PASSWORD`, `SEED_MANAGER_PASSWORD` | Contraseñas de los usuarios iniciales. **Obligatorias**: `npm run load` falla si faltan (nunca se crea una cuenta con una contraseña por defecto). `npm run setup` las genera para desarrollo; cámbialas fuera de un entorno local |
 | `CSV_PATH` | Ruta del CSV (por defecto `../data/productos.csv`) |
 | `API_URL` | Dónde está la API, para el proxy `/api/*` del Front |
 
@@ -120,7 +121,7 @@ Producto define **qué** necesita el sistema; estas son las decisiones técnicas
 |---|---|---|---|---|
 | Soporte puede recuperar el acceso de un usuario | Contraseña legible en la base de datos | Contraseñas con hash **argon2id**; soporte restablece con `npm --prefix api run user:reset-password -- <email>` | Quien lea la BD (o un respaldo) no obtiene contraseñas reales (CWE-256) | Revisar la columna `password_hash` |
 | Iniciar sesión | `GET /auth/login?username=&password=` | `POST /auth/login` con JSON `{ email, password }` | Una URL queda en logs, historial y proxies (CWE-598) | `api/requests.http` |
-| Saber por qué falló el login | 401 que indica si el usuario no existe o la contraseña es incorrecta | Mensaje único `Credenciales inválidas`, tiempo de respuesta constante y límite de 10 intentos/min por IP+correo | Evita enumerar usuarios y la fuerza bruta (CWE-204, CWE-307) | 11 logins fallidos seguidos → 429 |
+| Saber por qué falló el login | 401 que indica si el usuario no existe o la contraseña es incorrecta | Mensaje único `Credenciales inválidas`, tiempo de respuesta constante, límite de 10 intentos/min por IP+correo y de 30/min por IP (frena probar una contraseña común contra muchos correos) | Evita enumerar usuarios y la fuerza bruta (CWE-204, CWE-307) | 11 logins fallidos seguidos → 429 |
 | Que el usuario no tenga que volver a iniciar sesión a cada rato | JWT que no expira; el Front envía el `JWT_SECRET` en cada petición | Access token de 15 min + **refresh token** de 7 días, rotativo y revocable; el secreto vive **solo en la API** y el header `X-Jwt-Secret` se ignora | Un secreto en el Front lo expone a cualquiera y permite falsificar tokens; un token eterno no se puede revocar (CWE-798, CWE-613) | Tests de guards; el Front renueva la sesión sin pedir login |
 | Mantener la sesión al recargar | Token en `localStorage` y en el body de crear/editar/eliminar | Cookies `httpOnly` + `SameSite=Strict`, y header `X-Requested-With` obligatorio en métodos que modifican datos. Para clientes de API se acepta `Authorization: Bearer`. Un campo `token` en el body se rechaza (400) | `localStorage` lo puede leer cualquier script inyectado (XSS) (CWE-922, CWE-352) | Test de CSRF; manager sin header → 403 |
 | Que Front y API se conecten | La API acepta cualquier origen (CORS abierto) | Lista blanca de orígenes (`CORS_ORIGINS`) y proxy `/api` en el Front | Un sitio ajeno no debe poder consultar la API con la sesión del usuario (CWE-942) | Petición con otro `Origin` |
@@ -161,7 +162,9 @@ La regla es: **ninguna fila se pierde, pero ninguna fila inválida contamina el 
 - Un producto cuyo UPC ya existe no se sobrescribe al volver a cargar el CSV.
 - El listado devuelve todo el catálogo por defecto (120 filas); `page` y `pageSize` están disponibles si crece.
 - Los contenedores de la API y el Front no están en `docker-compose.yml`: el compose entregado solo levanta PostgreSQL y la API/Front se ejecutan con `npm`.
-- Detrás de un proxy inverso hay que configurar `trust proxy` para que el límite de intentos use la IP real del cliente.
+- El límite de intentos de login es en memoria (una sola instancia de la API); con varias instancias habría que moverlo a un almacén compartido, como Redis.
+- Dependencias: `npm audit` reporta vulnerabilidades altas solo en herramientas de compilación (`prisma` CLI en la API y `postcss` dentro de `next` en el Front), no en el código que atiende peticiones. Corregir la del Front exige saltar a una versión mayor de Next, por lo que queda como riesgo aceptado y documentado.
+- Detrás de un proxy inverso propio hay que ajustar `TRUST_PROXY`, para que los límites de intentos usen la IP real del cliente.
 
 ## Uso de IA
 Ver la carpeta [`ia/`](ia/README.md).

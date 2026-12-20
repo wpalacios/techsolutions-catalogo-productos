@@ -42,8 +42,10 @@ export class ProductsService {
     const where: Prisma.ProductWhereInput = search
       ? { OR: [{ upcCode: { contains: search } }, { upcDescription: { contains: search, mode: 'insensitive' } }] }
       : {};
-    const take = pageSize || undefined;
-    const skip = pageSize ? ((page ?? 1) - 1) * pageSize : undefined;
+    // Si se pide una página sin tamaño, se usa un tamaño por defecto (antes se ignoraba y devolvía todo el catálogo).
+    const size = pageSize ?? (page ? 50 : undefined);
+    const take = size;
+    const skip = size ? ((page ?? 1) - 1) * size : undefined;
     const [rows, total] = await Promise.all([
       this.prisma.product.findMany({ where, include, orderBy: { id: 'asc' }, take, skip }),
       this.prisma.product.count({ where }),

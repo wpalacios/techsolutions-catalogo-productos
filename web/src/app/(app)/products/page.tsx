@@ -15,7 +15,8 @@ const NOTICES: Record<string, string> = {
 function ProductsList() {
   const me = useMe();
   const isAdmin = me.role === 'admin';
-  const notice = NOTICES[useSearchParams().get('saved') ?? ''];
+  const saved = useSearchParams().get('saved') ?? '';
+  const notice = Object.hasOwn(NOTICES, saved) ? NOTICES[saved] : undefined;
 
   const [products, setProducts] = useState<Product[] | null>(null);
   const [error, setError] = useState<ApiError | null>(null);

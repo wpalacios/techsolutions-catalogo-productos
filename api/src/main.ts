@@ -9,6 +9,10 @@ import { correlationId } from './common/correlation-id.middleware';
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
 
+  // El Front (Next) reenvía /api/* a esta API: sin "trust proxy" todos los usuarios compartirían la IP del servidor de Next
+  // y el límite de peticiones. Por defecto se confía solo en un salto local; ajusta TRUST_PROXY según tu despliegue.
+  app.getHttpAdapter().getInstance().set('trust proxy', process.env.TRUST_PROXY ?? 'loopback');
+
   app.use(helmet());
   app.use(correlationId);
   app.use(cookieParser());
