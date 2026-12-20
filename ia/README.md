@@ -24,5 +24,10 @@
 | `.env` en el repositorio | **Modificado**: `npm run setup` lo genera | Un secreto en Git queda para siempre en el historial |
 
 ## Qué se verificó y qué no
-- **Verificado**: las migraciones SQL se aplicaron contra PostgreSQL 16 y el CHECK del UPC rechaza valores inválidos. La lógica de carga del CSV se ejecutó contra el archivo real: 120 filas leídas, 109 productos, 10 rechazos y 1 duplicado exacto (suman 120).
-- **Sin verificar al momento de este commit**: compilación TypeScript, pruebas Jest, build de Next.js y ejecución de la API y el Front. Las dependencias de `npm` no se instalaron en la sesión de la IA (restricción del entorno), así que ese código se escribió sin compilarlo. Antes de entregar hay que ejecutar `npm run install:all`, `npm test`, `npm run migrate`, `npm run load` y recorrer `api/requests.http`.
+Primero se escribió todo el código sin poder instalar dependencias; después de instalarlas se verificó de punta a punta:
+- **Compilación y pruebas**: `tsc` sin errores en API y Front, 52 pruebas Jest en verde y `next build` correcto.
+- **Base de datos**: migraciones aplicadas con `prisma migrate deploy` y CHECK del UPC activo. `npm run load` carga 109 productos, rechaza 10 filas con su motivo y cuenta 1 duplicado exacto (120 en total). Una segunda ejecución no inserta nada.
+- **API en ejecución** (recorrido con curl): 401 sin token, con token basura y con `alg:none`; 403 para manager en crear, editar y eliminar; 404, 409 y 400 con mensajes por campo; sesión por cookie con CSRF (403 sin `X-Requested-With`); refresh rotativo, revocado tras el logout; límite de intentos de login (429 desde el intento 11); `/health` con la base de datos.
+- **Front en ejecución**: redirección a `/login` sin sesión, login y listado a través del proxy `/api`, y cabeceras de seguridad. No se recorrió la interfaz en un navegador.
+
+Errores que apareció al compilar y ejecutar, ya corregidos: un tipo incorrecto en la paginación, mensajes de validación duplicados y un `tsconfig` que generaba `dist/src/main.js` en vez de `dist/main.js`.
