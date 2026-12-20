@@ -11,6 +11,8 @@
     "load": "npm --prefix api run load",
     "dev:api": "npm --prefix api run start:dev",
     "dev:web": "npm --prefix web run dev",
-    "test": "npm --prefix api test"
+    "test": "npm --prefix api test",
+    "install:e2e": "npm --prefix e2e install",
+    "test:e2e": "npm --prefix e2e test"
   }
 }
