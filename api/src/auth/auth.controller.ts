@@ -37,7 +37,8 @@ export class AuthController {
   async refresh(@Req() req: AppRequest, @Res({ passthrough: true }) res: Response) {
     const tokens = await this.auth.refresh(req.cookies?.[REFRESH_COOKIE] as string | undefined);
     this.setSessionCookies(res, tokens);
-    return { accessToken: tokens.accessToken, user: tokens.user };
+    // Sin accessToken en el body: la renovación solo viaja en cookies httpOnly (un XSS no podría leer un token nuevo).
+    return { user: tokens.user };
   }
 
   @Public()

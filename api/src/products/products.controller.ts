@@ -1,8 +1,9 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Query, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, Res } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { Response } from 'express';
 import { AuthUser } from '../common/auth-user';
 import { CurrentUser, Roles } from '../common/decorators';
+import { ParseIdPipe } from '../common/parse-id.pipe';
 import { ExistsQuery, ListProductsQuery, ProductDto } from './dto/product.dto';
 import { ProductsService } from './products.service';
 
@@ -28,7 +29,7 @@ export class ProductsController {
 
   @Roles(Role.admin, Role.manager)
   @Get(':id')
-  get(@Param('id', ParseIntPipe) id: number) {
+  get(@Param('id', ParseIdPipe) id: number) {
     return this.products.get(id);
   }
 
@@ -40,7 +41,7 @@ export class ProductsController {
 
   @Roles(Role.admin)
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: ProductDto, @CurrentUser() user: AuthUser) {
+  update(@Param('id', ParseIdPipe) id: number, @Body() dto: ProductDto, @CurrentUser() user: AuthUser) {
     return this.products.update(id, dto, user);
   }
 
@@ -48,7 +49,7 @@ export class ProductsController {
   @Roles(Role.admin)
   @HttpCode(204)
   @Delete(':id')
-  async remove(@Param('id', ParseIntPipe) id: number): Promise<void> {
+  async remove(@Param('id', ParseIdPipe) id: number): Promise<void> {
     await this.products.remove(id);
   }
 }

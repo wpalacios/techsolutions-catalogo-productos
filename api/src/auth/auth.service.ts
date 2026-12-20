@@ -70,6 +70,8 @@ export class AuthService implements OnModuleInit {
   private async issueTokens(user: User): Promise<IssuedTokens> {
     const accessToken = await this.jwt.signAsync({ email: user.email, role: user.role }, { subject: String(user.id), jwtid: randomUUID() });
     const refreshToken = randomBytes(48).toString('base64url');
+    // Limpieza oportunista: los tokens ya vencidos no sirven ni para detectar reutilización, así que se eliminan.
+    void this.prisma.refreshToken.deleteMany({ where: { expiresAt: { lt: new Date() } } }).catch(() => undefined);
     await this.prisma.refreshToken.create({
       data: { userId: user.id, tokenHash: hashToken(refreshToken), expiresAt: new Date(Date.now() + REFRESH_TTL_SECONDS * 1000) },
     });

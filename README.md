@@ -163,6 +163,9 @@ La regla es: **ninguna fila se pierde, pero ninguna fila inválida contamina el 
 - El listado devuelve todo el catálogo por defecto (120 filas); `page` y `pageSize` están disponibles si crece.
 - Los contenedores de la API y el Front no están en `docker-compose.yml`: el compose entregado solo levanta PostgreSQL y la API/Front se ejecutan con `npm`.
 - El límite de intentos de login es en memoria (una sola instancia de la API); con varias instancias habría que moverlo a un almacén compartido, como Redis.
+- `docker-compose.yml`: PostgreSQL y Adminer solo escuchan en `127.0.0.1` (no en toda la red). La contraseña de la base (`prueba123`) y las de los usuarios de prueba son las que define el enunciado y son **solo para desarrollo**; en cualquier otro entorno hay que cambiarlas.
+- Un access token ya emitido sigue siendo válido hasta 15 minutos tras un logout o un restablecimiento de contraseña (los refresh tokens sí se revocan al instante). Es el compromiso habitual de un JWT de vida corta.
+- El login se limita por IP y por IP + correo, pero no se bloquea la cuenta tras N fallos: así un atacante no puede dejar fuera al usuario real. Para ataques distribuidos conviene añadir un WAF o un contador compartido.
 - Dependencias: `npm audit` reporta vulnerabilidades altas solo en herramientas de compilación (`prisma` CLI en la API y `postcss` dentro de `next` en el Front), no en el código que atiende peticiones. Corregir la del Front exige saltar a una versión mayor de Next, por lo que queda como riesgo aceptado y documentado.
 - Detrás de un proxy inverso propio hay que ajustar `TRUST_PROXY`, para que los límites de intentos usen la IP real del cliente.
 

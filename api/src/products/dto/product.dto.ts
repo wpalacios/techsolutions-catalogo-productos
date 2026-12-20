@@ -60,5 +60,7 @@ export class ExistsQuery {
   @IsOptional()
   @Type(() => Number)
   @IsInt()
+  @Min(1)
+  @Max(2_147_483_647)
   excludeId?: number;
 }
