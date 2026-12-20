@@ -23,6 +23,13 @@ describe('ProductDto (validación de entrada)', () => {
     await expect(pipe.transform(body, meta)).rejects.toBeInstanceOf(BadRequestException);
   });
 
+  it('con un body vacío devuelve exactamente un mensaje por cada campo obligatorio', async () => {
+    const error = (await pipe.transform({}, meta).catch((e) => e)) as BadRequestException;
+    const { message } = error.getResponse() as { message: string[] };
+    expect(message).toHaveLength(3);
+    expect(new Set(message).size).toBe(3);
+  });
+
   it.each(['12345', '77810043495A', '7781004349561', '4.24E+11'])('400 si el UPC es inválido (%s)', async (upcCode) => {
     await expect(pipe.transform({ ...valid, upcCode }, meta)).rejects.toBeInstanceOf(BadRequestException);
   });

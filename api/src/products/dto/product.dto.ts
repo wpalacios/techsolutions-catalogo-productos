@@ -1,5 +1,5 @@
 import { Transform, Type } from 'class-transformer';
-import { IsInt, IsNotEmpty, IsOptional, IsString, Matches, MaxLength, Min } from 'class-validator';
+import { IsInt, IsOptional, IsString, Matches, MaxLength, Min } from 'class-validator';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 const upper = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim().toUpperCase() : value);
@@ -11,7 +11,6 @@ const upper = ({ value }: { value: unknown }) => (typeof value === 'string' ? va
  */
 export class ProductDto {
   @Transform(trim)
-  @IsString({ message: 'El UpcCode es obligatorio' })
   @Matches(/^\d{12}$/, { message: 'El UpcCode es obligatorio y debe tener exactamente 12 dígitos numéricos' })
   upcCode: string;
 
@@ -22,15 +21,11 @@ export class ProductDto {
   upcDescription?: string;
 
   @Transform(upper)
-  @IsString({ message: 'La categoría (categoryCode) es obligatoria' })
-  @IsNotEmpty({ message: 'La categoría (categoryCode) es obligatoria' })
-  @MaxLength(20, { message: 'categoryCode no puede superar 20 caracteres' })
+  @Matches(/^[A-Z0-9][A-Z0-9-]{0,19}$/, { message: 'La categoría (categoryCode) es obligatoria (letras, números y guiones, máximo 20 caracteres)' })
   categoryCode: string;
 
   @Transform(upper)
-  @IsString({ message: 'La subcategoría (subCategoryCode) es obligatoria' })
-  @IsNotEmpty({ message: 'La subcategoría (subCategoryCode) es obligatoria' })
-  @MaxLength(40, { message: 'subCategoryCode no puede superar 40 caracteres' })
+  @Matches(/^[A-Z0-9][A-Z0-9-]{0,39}$/, { message: 'La subcategoría (subCategoryCode) es obligatoria (letras, números y guiones, máximo 40 caracteres)' })
   subCategoryCode: string;
 }
 

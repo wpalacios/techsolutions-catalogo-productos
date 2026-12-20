@@ -42,9 +42,10 @@ export class ProductsService {
     const where: Prisma.ProductWhereInput = search
       ? { OR: [{ upcCode: { contains: search } }, { upcDescription: { contains: search, mode: 'insensitive' } }] }
       : {};
-    const paging = pageSize ? { take: pageSize, skip: ((page ?? 1) - 1) * pageSize } : {};
+    const take = pageSize || undefined;
+    const skip = pageSize ? ((page ?? 1) - 1) * pageSize : undefined;
     const [rows, total] = await Promise.all([
-      this.prisma.product.findMany({ where, include, orderBy: { id: 'asc' }, ...paging }),
+      this.prisma.product.findMany({ where, include, orderBy: { id: 'asc' }, take, skip }),
       this.prisma.product.count({ where }),
     ]);
     return { items: rows.map(toView), total };
